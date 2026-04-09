@@ -1,0 +1,3 @@
+2026-04-09T08:00:00Z assistant: $code-review review this PR
+2026-04-09T08:03:00Z assistant: using skill-creator to draft a new skill package
+2026-04-10T10:30:00Z assistant: use web-access for latest docs lookup

@@ -1,0 +1,14 @@
+{
+  "profile_name": "zsh-history",
+  "source_type": "shell",
+  "description": "Parse zsh extended history lines in the format ': <unix_ts>:<duration>;<command>'.",
+  "line_pattern": "^:\\s*(\\d+):\\d+;(.*)$",
+  "timestamp_source": "unix-seconds-prefix",
+  "detection_order": [
+    "explicit-dollar-skill"
+  ],
+  "notes": [
+    "Session IDs are usually unavailable from shell history.",
+    "Shell history is a strong source for explicit invocations and a weak source for completion state."
+  ]
+}

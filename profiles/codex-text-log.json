@@ -1,0 +1,19 @@
+{
+  "profile_name": "codex-text-log",
+  "source_type": "text",
+  "description": "Parse conversation or terminal logs that may contain explicit $skill invocations and weak natural-language skill mentions.",
+  "timestamp_formats": [
+    "RFC3339",
+    "2006-01-02 15:04:05",
+    "2006-01-02T15:04:05"
+  ],
+  "detection_order": [
+    "explicit-dollar-skill",
+    "derived-using-skill",
+    "derived-use-skill"
+  ],
+  "notes": [
+    "Prefer explicit skill invocations when present.",
+    "Derived matches should map to lower confidence than explicit matches."
+  ]
+}

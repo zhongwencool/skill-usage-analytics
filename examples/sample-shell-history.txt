@@ -1,0 +1,3 @@
+: 1775683200:0;$code-review review this PR
+: 1775686800:0;$web-access look up the latest OpenTelemetry docs
+: 1775773200:0;$skill-creator create a new skill skeleton
