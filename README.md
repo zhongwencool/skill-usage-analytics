@@ -140,6 +140,7 @@ SQLite is now the default persistence layer for imported events, while normalize
 This package now ships parser profile examples:
 
 - [`profiles/codex-text-log.json`](./profiles/codex-text-log.json)
+- [`profiles/codex-archived-session.json`](./profiles/codex-archived-session.json)
 - [`profiles/zsh-history.json`](./profiles/zsh-history.json)
 
 These are not decorative junk. They are the contract surface for future host-specific parsers.
@@ -147,6 +148,7 @@ These are not decorative junk. They are the contract surface for future host-spe
 The current Go code already supports:
 
 - generic text logs with explicit and derived skill detection
+- Codex archived session JSONL files and directories
 - zsh-style shell history with explicit `$skill` extraction
 - parser profile selection through `--profile`
 
@@ -160,6 +162,7 @@ cd skill-usage-analytics
 go run ./cmd/skill-usage-analytics init
 go run ./cmd/skill-usage-analytics import --input ./examples/sample-events.jsonl --format jsonl
 go run ./cmd/skill-usage-analytics import --input ./examples/sample-codex-log.txt --profile codex-text-log
+go run ./cmd/skill-usage-analytics import --input ~/.codex/archived_sessions --profile codex-archived-session
 go run ./cmd/skill-usage-analytics import --input ./examples/sample-shell-history.txt --profile zsh-history
 go run ./cmd/skill-usage-analytics validate --input ./examples/sample-events.jsonl
 go run ./cmd/skill-usage-analytics report top
@@ -203,6 +206,18 @@ skill-usage-analytics export --view quality --format md --output ./reports/quali
 ```
 
 This trims weak matches before reporting.
+
+## Real Codex Sessions
+
+If you use Codex locally, you can now import archived session logs directly:
+
+```bash
+skill-usage-analytics import \
+  --input ~/.codex/archived_sessions \
+  --profile codex-archived-session
+```
+
+The parser only reads `event_msg.user_message` entries, carries `session_id` forward from `session_meta`, rewrites `[$skill](.../SKILL.md)` links into explicit skill events, and ignores environment-variable noise such as `$CODEX_HOME`.
 
 ## Release Workflow
 

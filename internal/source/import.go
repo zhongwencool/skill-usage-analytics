@@ -27,6 +27,8 @@ func ImportFile(path string, opts ImportOptions) ([]model.Event, error) {
 		return ReadTextLog(path, sourceName)
 	case "shell":
 		return ReadShellHistory(path, sourceName)
+	case "codex-session":
+		return ReadCodexArchivedSession(path, sourceName)
 	default:
 		return nil, fmt.Errorf("unsupported import format: %s", format)
 	}
@@ -57,6 +59,9 @@ func resolveImportProfile(path string, opts ImportOptions) (format string, sourc
 	case "codex-text-log":
 		format = "text"
 		sourceName = "codex-text-log"
+	case "codex-archived-session":
+		format = "codex-session"
+		sourceName = "codex-archived-session"
 	case "zsh-history":
 		format = "shell"
 		sourceName = "zsh-history"
@@ -78,6 +83,8 @@ func resolveImportProfile(path string, opts ImportOptions) (format string, sourc
 				sourceName = "text-log"
 			case "shell":
 				sourceName = "shell-history"
+			case "codex-session":
+				sourceName = "codex-archived-session"
 			default:
 				sourceName = "unknown"
 			}

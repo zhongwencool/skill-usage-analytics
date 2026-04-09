@@ -1,0 +1,18 @@
+{
+  "profile_name": "codex-archived-session",
+  "source_type": "codex-session",
+  "description": "Parse Codex archived session JSONL files and extract explicit skill invocations from event_msg.user_message records.",
+  "payload_filters": [
+    "type == event_msg",
+    "payload.type == user_message"
+  ],
+  "skill_detection": [
+    "[$skill](.../SKILL.md) markdown links",
+    "$skill inline tokens"
+  ],
+  "notes": [
+    "Prefer event_msg.user_message over response_item mirrors to avoid double counting.",
+    "Carry session_id from session_meta into each detected event when available.",
+    "Ignore environment variables such as $CODEX_HOME because they are not skill invocations."
+  ]
+}

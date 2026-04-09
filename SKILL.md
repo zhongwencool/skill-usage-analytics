@@ -57,6 +57,7 @@ Use this before trusting a dataset.
 ```bash
 go run ./cmd/skill-usage-analytics import --input ./examples/sample-events.jsonl --format jsonl
 go run ./cmd/skill-usage-analytics import --input ./examples/sample-codex-log.txt --profile codex-text-log
+go run ./cmd/skill-usage-analytics import --input ~/.codex/archived_sessions --profile codex-archived-session
 go run ./cmd/skill-usage-analytics import --input ./examples/sample-shell-history.txt --profile zsh-history
 go run ./cmd/skill-usage-analytics report top
 go run ./cmd/skill-usage-analytics report trend --by week
@@ -102,7 +103,7 @@ Use this when the user wants:
 ## Event Schema
 
 Read [schema/skill-event.schema.json](./schema/skill-event.schema.json) when changing ingestion or exporting a canonical event format.
-Read [profiles/codex-text-log.json](./profiles/codex-text-log.json) and [profiles/zsh-history.json](./profiles/zsh-history.json) before adding new source parsers.
+Read [profiles/codex-text-log.json](./profiles/codex-text-log.json), [profiles/codex-archived-session.json](./profiles/codex-archived-session.json), and [profiles/zsh-history.json](./profiles/zsh-history.json) before adding new source parsers.
 
 Important required fields:
 
@@ -120,6 +121,17 @@ Quality rules already enforced by the code:
 - `explicit` requires confidence `>= 0.9`
 - `derived` requires confidence in `[0.5, 0.95)`
 - `heuristic` requires confidence `< 0.8`
+
+## Codex Archived Sessions
+
+Use the `codex-archived-session` profile when the input is a Codex archived session file or the whole `~/.codex/archived_sessions` directory.
+
+This parser intentionally:
+
+- reads only `event_msg` records with `payload.type == user_message`
+- carries `session_meta.id` into emitted events
+- rewrites `[$skill](.../SKILL.md)` into explicit skill invocations
+- ignores `$CODEX_HOME`-style environment-variable noise
 
 ## V1 Boundary
 

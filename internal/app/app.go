@@ -49,7 +49,7 @@ func printUsage() {
 
 Usage:
   skill-usage-analytics init [--dir PATH]
-  skill-usage-analytics import --input FILE [--format auto|jsonl|text|shell] [--output FILE] [--db PATH]
+  skill-usage-analytics import --input FILE [--format auto|jsonl|text|shell|codex-session] [--output FILE] [--db PATH]
   skill-usage-analytics validate --input FILE
   skill-usage-analytics report <top|trend|sessions|quality> [--input FILE | --db PATH] [--by day|week]
   skill-usage-analytics export [--input FILE | --db PATH] --format json|csv|md --output FILE
@@ -82,8 +82,8 @@ func runInit(args []string) error {
 func runImport(args []string) error {
 	fs := flag.NewFlagSet("import", flag.ContinueOnError)
 	input := fs.String("input", "", "source input file")
-	format := fs.String("format", "auto", "input format: auto, jsonl, text, shell")
-	profile := fs.String("profile", "auto", "parser profile: auto, codex-text-log, zsh-history")
+	format := fs.String("format", "auto", "input format: auto, jsonl, text, shell, codex-session")
+	profile := fs.String("profile", "auto", "parser profile: auto, codex-text-log, codex-archived-session, zsh-history")
 	sourceName := fs.String("source-name", "", "override source name stored in imported events")
 	output := fs.String("output", "", "normalized output JSONL file")
 	dbPath := fs.String("db", defaultDBPath(), "SQLite database path")

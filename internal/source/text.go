@@ -12,14 +12,22 @@ import (
 )
 
 var (
-	explicitSkillPattern = regexp.MustCompile(`\$([a-z0-9][a-z0-9-]*)`)
-	derivedSkillPatterns = []*regexp.Regexp{
+	explicitSkillPattern      = regexp.MustCompile(`\$([a-z0-9][a-z0-9-]*)`)
+	codexSkillMarkdownPattern = regexp.MustCompile(`\[\$([a-z0-9][a-z0-9-]*)\]\([^\)]*SKILL\.md\)`)
+	derivedSkillPatterns      = []*regexp.Regexp{
 		regexp.MustCompile(`\busing ([a-z0-9][a-z0-9-]*)\b`),
 		regexp.MustCompile(`\buse ([a-z0-9][a-z0-9-]*)\b`),
 		regexp.MustCompile(`\b([a-z0-9][a-z0-9-]*) skill\b`),
 	}
 	zshHistoryPattern = regexp.MustCompile(`^:\s*(\d+):\d+;(.*)$`)
 )
+
+type detectOptions struct {
+	parser       string
+	sessionID    string
+	explicitOnly bool
+	metadata     map[string]interface{}
+}
 
 func ReadTextLog(path string, sourceName string) ([]model.Event, error) {
 	file, err := os.Open(path)
@@ -44,7 +52,14 @@ func ReadTextLog(path string, sourceName string) ([]model.Event, error) {
 			continue
 		}
 
-		events = append(events, detectSkillEvents(line, fallback, sourceName, fmt.Sprintf("%s:%d", sourceName, lineNo))...)
+		timestamp, payload := extractTimestamp(line, fallback)
+		events = append(events, detectSkillEventsWithOptions(
+			payload,
+			timestamp,
+			sourceName,
+			fmt.Sprintf("%s:%d", sourceName, lineNo),
+			detectOptions{parser: "text-log"},
+		)...)
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, err
@@ -84,22 +99,13 @@ func ReadShellHistory(path string, sourceName string) ([]model.Event, error) {
 			payload = matches[2]
 		}
 
-		for _, match := range explicitSkillPattern.FindAllStringSubmatch(payload, -1) {
-			events = append(events, model.Event{
-				EventID:         fmt.Sprintf("%s:%d:%s", sourceName, lineNo, match[1]),
-				Timestamp:       ts,
-				EventType:       "skill.invoked",
-				SkillName:       match[1],
-				Status:          "unknown",
-				Source:          sourceName,
-				DetectionMethod: "explicit",
-				Confidence:      1,
-				RawExcerpt:      payload,
-				Metadata: map[string]interface{}{
-					"parser": "shell-history",
-				},
-			})
-		}
+		events = append(events, detectSkillEventsWithOptions(
+			payload,
+			ts,
+			sourceName,
+			fmt.Sprintf("%s:%d", sourceName, lineNo),
+			detectOptions{parser: "shell-history", explicitOnly: true},
+		)...)
 	}
 
 	if err := scanner.Err(); err != nil {
@@ -108,11 +114,12 @@ func ReadShellHistory(path string, sourceName string) ([]model.Event, error) {
 	return events, nil
 }
 
-func detectSkillEvents(line string, fallback time.Time, sourceName string, prefix string) []model.Event {
-	timestamp, payload := extractTimestamp(line, fallback)
+func detectSkillEventsWithOptions(payload string, timestamp time.Time, sourceName string, prefix string, opts detectOptions) []model.Event {
 	var events []model.Event
 
 	for _, match := range explicitSkillPattern.FindAllStringSubmatch(payload, -1) {
+		metadata := cloneMetadata(opts.metadata)
+		metadata["parser"] = opts.parser
 		events = append(events, model.Event{
 			EventID:         fmt.Sprintf("%s:%s:%s:explicit", prefix, timestamp.Format(time.RFC3339), match[1]),
 			Timestamp:       timestamp,
@@ -120,22 +127,23 @@ func detectSkillEvents(line string, fallback time.Time, sourceName string, prefi
 			SkillName:       match[1],
 			Status:          "unknown",
 			Source:          sourceName,
+			SessionID:       opts.sessionID,
 			DetectionMethod: "explicit",
 			Confidence:      1,
 			RawExcerpt:      payload,
-			Metadata: map[string]interface{}{
-				"parser": "text-log",
-			},
+			Metadata:        metadata,
 		})
 	}
 
-	if len(events) > 0 {
+	if len(events) > 0 || opts.explicitOnly {
 		return events
 	}
 
 	for _, pattern := range derivedSkillPatterns {
 		match := pattern.FindStringSubmatch(strings.ToLower(payload))
 		if len(match) == 2 {
+			metadata := cloneMetadata(opts.metadata)
+			metadata["parser"] = opts.parser
 			events = append(events, model.Event{
 				EventID:         fmt.Sprintf("%s:%s:%s:derived", prefix, timestamp.Format(time.RFC3339), match[1]),
 				Timestamp:       timestamp,
@@ -143,12 +151,11 @@ func detectSkillEvents(line string, fallback time.Time, sourceName string, prefi
 				SkillName:       match[1],
 				Status:          "unknown",
 				Source:          sourceName,
+				SessionID:       opts.sessionID,
 				DetectionMethod: "derived",
 				Confidence:      0.72,
 				RawExcerpt:      payload,
-				Metadata: map[string]interface{}{
-					"parser": "text-log",
-				},
+				Metadata:        metadata,
 			})
 			break
 		}
@@ -163,8 +170,7 @@ func extractTimestamp(line string, fallback time.Time) (time.Time, string) {
 		return fallback, line
 	}
 
-	candidates := []string{}
-	candidates = append(candidates, parts[0])
+	candidates := []string{parts[0]}
 	if len(parts) >= 2 {
 		candidates = append(candidates, parts[0]+" "+parts[1])
 	}
@@ -192,4 +198,12 @@ func parseUnix(raw string) (time.Time, error) {
 		return time.Time{}, err
 	}
 	return time.Unix(int64(seconds.Seconds()), 0).UTC(), nil
+}
+
+func cloneMetadata(in map[string]interface{}) map[string]interface{} {
+	out := map[string]interface{}{}
+	for k, v := range in {
+		out[k] = v
+	}
+	return out
 }
