@@ -20,7 +20,8 @@ type codexSessionRow struct {
 }
 
 type codexSessionMeta struct {
-	ID string `json:"id"`
+	ID  string `json:"id"`
+	CWD string `json:"cwd"`
 }
 
 type codexEventMessage struct {
@@ -65,8 +66,9 @@ func readSingleCodexArchivedSession(path string, sourceName string) ([]model.Eve
 	defer file.Close()
 
 	var (
-		events    []model.Event
-		sessionID string
+		events      []model.Event
+		sessionID   string
+		projectPath string
 	)
 
 	scanner := bufio.NewScanner(file)
@@ -89,6 +91,7 @@ func readSingleCodexArchivedSession(path string, sourceName string) ([]model.Eve
 			var meta codexSessionMeta
 			if err := json.Unmarshal(row.Payload, &meta); err == nil && strings.TrimSpace(meta.ID) != "" {
 				sessionID = meta.ID
+				projectPath = meta.CWD
 			}
 		case "event_msg":
 			var payload codexEventMessage
@@ -108,7 +111,7 @@ func readSingleCodexArchivedSession(path string, sourceName string) ([]model.Eve
 			}
 
 			normalized := normalizeCodexUserMessage(payload.Message)
-			events = append(events, detectSkillEventsWithOptions(
+			detected := detectSkillEventsWithOptions(
 				normalized,
 				ts.UTC(),
 				sourceName,
@@ -120,7 +123,11 @@ func readSingleCodexArchivedSession(path string, sourceName string) ([]model.Eve
 						"archived_file": filepath.Base(path),
 					},
 				},
-			)...)
+			)
+			for i := range detected {
+				detected[i].ProjectPath = projectPath
+			}
+			events = append(events, detected...)
 		}
 	}
 

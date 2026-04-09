@@ -47,6 +47,18 @@ func SessionUsage(events []model.Event) []Row {
 	return sortedRows(counts)
 }
 
+func Projects(events []model.Event) []Row {
+	counts := map[string]int{}
+	for _, event := range events {
+		key := strings.TrimSpace(event.ProjectPath)
+		if key == "" {
+			key = "unknown-project"
+		}
+		counts[key]++
+	}
+	return sortedRows(counts)
+}
+
 func Quality(events []model.Event) []Row {
 	counts := map[string]int{}
 	for _, event := range events {

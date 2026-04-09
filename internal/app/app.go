@@ -51,7 +51,7 @@ Usage:
   skill-usage-analytics init [--dir PATH]
   skill-usage-analytics import --input FILE [--format auto|jsonl|text|shell|codex-session] [--output FILE] [--db PATH]
   skill-usage-analytics validate --input FILE
-  skill-usage-analytics report <top|trend|sessions|quality> [--input FILE | --db PATH] [--by day|week]
+  skill-usage-analytics report <top|trend|sessions|projects|quality> [--input FILE | --db PATH] [--by day|week]
   skill-usage-analytics export [--input FILE | --db PATH] --format json|csv|md --output FILE
   skill-usage-analytics version`)
 }
@@ -148,7 +148,7 @@ func runValidate(args []string) error {
 
 func runReport(args []string) error {
 	if len(args) == 0 {
-		return errors.New("report requires a view: top, trend, sessions, or quality")
+		return errors.New("report requires a view: top, trend, sessions, projects, or quality")
 	}
 	view := args[0]
 	fs := flag.NewFlagSet("report "+view, flag.ContinueOnError)
@@ -173,6 +173,8 @@ func runReport(args []string) error {
 		fmt.Print(report.RenderTable("Skill Trend", report.Trend(events, *by)))
 	case "sessions":
 		fmt.Print(report.RenderTable("Session Usage", report.SessionUsage(events)))
+	case "projects":
+		fmt.Print(report.RenderTable("Project Usage", report.Projects(events)))
 	case "quality":
 		fmt.Print(report.RenderTable("Detection Quality", report.Quality(events)))
 	default:
@@ -187,7 +189,7 @@ func runExport(args []string) error {
 	dbPath := fs.String("db", defaultDBPath(), "SQLite database path")
 	format := fs.String("format", "json", "output format: json, csv, md")
 	output := fs.String("output", "", "output file")
-	view := fs.String("view", "top", "report view: top, trend, sessions, quality")
+	view := fs.String("view", "top", "report view: top, trend, sessions, projects, quality")
 	by := fs.String("by", "day", "trend granularity for trend view")
 	minConfidence := fs.Float64("min-confidence", 0, "drop events below this confidence threshold")
 	includeHeuristic := fs.Bool("include-heuristic", true, "whether to include heuristic events")
@@ -212,6 +214,8 @@ func runExport(args []string) error {
 		rows = report.Trend(events, *by)
 	case "sessions":
 		rows = report.SessionUsage(events)
+	case "projects":
+		rows = report.Projects(events)
 	case "quality":
 		rows = report.Quality(events)
 	default:

@@ -49,3 +49,20 @@ func TestQualityIncludesDetectionAndConfidenceBands(t *testing.T) {
 		}
 	}
 }
+
+func TestProjectsAggregatesByProjectPath(t *testing.T) {
+	events := []model.Event{
+		{ProjectPath: "/repo/a"},
+		{ProjectPath: "/repo/a"},
+		{ProjectPath: "/repo/b"},
+		{ProjectPath: ""},
+	}
+
+	rows := Projects(events)
+	if len(rows) != 3 {
+		t.Fatalf("expected 3 rows, got %d", len(rows))
+	}
+	if rows[0].Key != "/repo/a" || rows[0].Count != 2 {
+		t.Fatalf("unexpected top project row: %+v", rows[0])
+	}
+}

@@ -132,6 +132,7 @@ The current skeleton already supports:
 - generating reports from JSONL input or SQLite state
 - filtering reports by confidence threshold
 - excluding heuristic detections when the user wants a stricter dataset
+- aggregating usage by project path when the source carries repository context
 
 SQLite is now the default persistence layer for imported events, while normalized JSONL remains the exchange format and debugging surface.
 
@@ -167,6 +168,7 @@ go run ./cmd/skill-usage-analytics import --input ./examples/sample-shell-histor
 go run ./cmd/skill-usage-analytics validate --input ./examples/sample-events.jsonl
 go run ./cmd/skill-usage-analytics report top
 go run ./cmd/skill-usage-analytics report trend --by week
+go run ./cmd/skill-usage-analytics report projects
 go run ./cmd/skill-usage-analytics report quality --min-confidence 0.6 --include-heuristic=false
 ```
 
